@@ -700,6 +700,13 @@ and track later theme changes. An existing explicit Dark, Light or custom
 choice stays selected. Choose **Follow system** or **Omarchy** under
 **Settings → Appearance → Theme** to follow Omarchy instead.
 
+On Omarchy, Spotifast also uses the system's configured `monospace` font for
+the interface, including its available regular, medium, semibold and bold
+faces. This is independent of Spotifast's colour-theme choice. The font is
+read when the app starts, so restart Spotifast after changing it. If the font
+cannot be found or loaded, or Spotifast runs on another desktop or platform,
+the interface uses Inter.
+
 Since 0.10.2, portable archives and Cargo builds follow Omarchy too: Spotifast
 reads the palette Omarchy rendered for it, or renders the template itself from
 the current theme's colours, and picks up theme changes without the hook.

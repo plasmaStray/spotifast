@@ -407,6 +407,12 @@ impl egui::load::TextureLoader for SvgIconTextureLoader {
     }
 }
 
+/// Reads the active Omarchy font before the UI thread creates its window.
+#[cfg(target_os = "linux")]
+pub fn prepare_desktop_font() {
+    crate::omarchy_font::prime();
+}
+
 /// Applies the palette to egui's own widgets so dialogs, menus, and text
 /// fields agree with the custom views.
 pub fn apply(ctx: &egui::Context, palette: &Palette) {
@@ -524,18 +530,27 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     style.url_in_tooltip = false;
 }
 
-/// Inter at its four weights with the monochrome emoji face right behind it
-/// (so every emoji wears the same style, ahead of egui's own pair), then the
-/// installed faces for the scripts Inter lacks, drawn the way the desktop
-/// renders text.
+/// Inter at its four weights, or Omarchy's selected monospace faces, with
+/// the monochrome emoji face right behind the interface, then installed
+/// faces for scripts the interface lacks.
 fn install_fonts(ctx: &egui::Context) {
     let emoji = egui::FontData::from_static(include_bytes!("../assets/fonts/NotoEmoji.ttf"));
-    // fastframe after eef4014 draws the platform's face by default;
-    // Spotifast keeps Inter.
-    let mut fonts = fastframe_fonts::FontSetup::default()
+    // Keep Inter as the default outside Omarchy.
+    let setup = fastframe_fonts::FontSetup::default()
         .primary(fastframe_fonts::Primary::Inter)
-        .companion("noto_emoji", std::sync::Arc::new(emoji))
-        .definitions();
+        .companion("noto_emoji", std::sync::Arc::new(emoji));
+    #[cfg(target_os = "linux")]
+    let omarchy = crate::omarchy_font::loaded();
+    #[cfg(target_os = "linux")]
+    let setup = match omarchy {
+        Some(omarchy) => omarchy.configure(setup),
+        None => setup,
+    };
+    let mut fonts = setup.definitions();
+    #[cfg(target_os = "linux")]
+    if let Some(omarchy) = omarchy {
+        omarchy.apply_additional_weights(&mut fonts);
+    }
     text_rendering().apply_to(&mut fonts);
     ctx.set_fonts(fonts);
 }

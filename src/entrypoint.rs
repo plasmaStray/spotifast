@@ -430,6 +430,12 @@ pub(crate) fn run() -> eframe::Result<()> {
     } else {
         None
     };
+    #[cfg(target_os = "linux")]
+    if guarded {
+        // Fontconfig and font files are read before eframe creates the UI
+        // thread, so attaching the first window only installs loaded data.
+        spotifast::theme::prepare_desktop_font();
+    }
     let default_filter = if cli.verbose {
         "info,librespot=info,spotifast=debug"
     } else {
